@@ -4,12 +4,11 @@
 name: Tests
 
 on:
+  # Aucun filtre de chemins : le ruleset exige le check « tests » sur toutes les PR, docs comprises.
   pull_request:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
 
 permissions:
   contents: read
@@ -19,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
+  plateformes:
     # Windows : la plateforme d'Aria Scope. Linux : les tests d'échappement des noms de fichiers piégés
     # (< > " sont interdits dans un nom Windows) n'y ont de sens que là.
     strategy:
@@ -47,3 +46,15 @@ jobs:
       - name: go test
         working-directory: src
         run: go test ./internal/...
+
+  tests:
+    # Check unique exigé par le ruleset : vert seulement si toutes les plateformes ont passé.
+    needs: plateformes
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Bilan des plateformes
+        env:
+          RESULTAT: ${{ needs.plateformes.result }}
+        run: test "$RESULTAT" = success
